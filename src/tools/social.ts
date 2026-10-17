@@ -1,3 +1,4 @@
+import { encodeOutput } from "../output.js";
 /**
  * Social tools: get_friends_list
  */
@@ -18,13 +19,15 @@ export function registerSocialTools(server: McpServer): void {
       description:
         "Get a player's Steam friends list with friendship dates. Requires public profile.",
       inputSchema: {
+        detail: z.enum(["compact", "detailed"]).default("compact").describe("Compact metadata or full details."),
         steam_id: z
           .string()
           .optional()
           .describe("64-bit Steam ID. Falls back to STEAM_ID env var."),
       },
     },
-    async ({ steam_id }) => {
+    async ({ steam_id, detail }) => {
+      const encode = (value: unknown) => encodeOutput(value, detail);
       const id = resolveSteamId(steam_id);
 
       let data: GetFriendListResponse;
@@ -38,7 +41,7 @@ export function registerSocialTools(server: McpServer): void {
           content: [
             {
               type: "text" as const,
-              text: JSON.stringify({
+              text: encode({
                 error: `Could not fetch friends list. The profile may be private.`,
                 details: err instanceof Error ? err.message : String(err),
               }),
@@ -59,7 +62,7 @@ export function registerSocialTools(server: McpServer): void {
       };
 
       return {
-        content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }],
+        content: [{ type: "text" as const, text: encode(result) }],
       };
     }
   );
@@ -72,13 +75,15 @@ export function registerSocialTools(server: McpServer): void {
       description:
         "Get a list of Steam group IDs a player belongs to. Requires public profile.",
       inputSchema: {
+        detail: z.enum(["compact", "detailed"]).default("compact").describe("Compact metadata or full details."),
         steam_id: z
           .string()
           .optional()
           .describe("64-bit Steam ID. Falls back to STEAM_ID env var."),
       },
     },
-    async ({ steam_id }) => {
+    async ({ steam_id, detail }) => {
+      const encode = (value: unknown) => encodeOutput(value, detail);
       const id = resolveSteamId(steam_id);
 
       let data: GetUserGroupsResponse;
@@ -92,7 +97,7 @@ export function registerSocialTools(server: McpServer): void {
           content: [
             {
               type: "text" as const,
-              text: JSON.stringify({
+              text: encode({
                 error: "Could not fetch groups. The profile may be private.",
                 details: err instanceof Error ? err.message : String(err),
               }),
@@ -110,7 +115,7 @@ export function registerSocialTools(server: McpServer): void {
       };
 
       return {
-        content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }],
+        content: [{ type: "text" as const, text: encode(result) }],
       };
     }
   );

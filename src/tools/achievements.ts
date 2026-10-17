@@ -1,3 +1,4 @@
+import { encodeOutput } from "../output.js";
 /**
  * Achievement tools: get_player_achievements, get_global_achievement_percentages
  */
@@ -23,6 +24,7 @@ export function registerAchievementTools(server: McpServer): void {
       description:
         "Get a player's achievement progress for a specific game, including which achievements are unlocked and when.",
       inputSchema: {
+        detail: z.enum(["compact", "detailed"]).default("compact").describe("Compact metadata or full details."),
         app_id: z.number().int().describe("Steam App ID of the game."),
         steam_id: z
           .string()
@@ -30,7 +32,8 @@ export function registerAchievementTools(server: McpServer): void {
           .describe("64-bit Steam ID. Falls back to STEAM_ID env var."),
       },
     },
-    async ({ app_id, steam_id }) => {
+    async ({ app_id, steam_id, detail }) => {
+      const encode = (value: unknown) => encodeOutput(value, detail);
       const id = resolveSteamId(steam_id);
 
       let data: GetPlayerAchievementsResponse;
@@ -45,7 +48,7 @@ export function registerAchievementTools(server: McpServer): void {
           content: [
             {
               type: "text" as const,
-              text: JSON.stringify({
+              text: encode({
                 error: `Could not fetch achievements for app ${app_id}. The game may have no achievements, or the profile may be private.`,
                 details: err instanceof Error ? err.message : String(err),
               }),
@@ -79,7 +82,7 @@ export function registerAchievementTools(server: McpServer): void {
       };
 
       return {
-        content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }],
+        content: [{ type: "text" as const, text: encode(result) }],
       };
     }
   );
@@ -92,10 +95,12 @@ export function registerAchievementTools(server: McpServer): void {
       description:
         "Get the global unlock percentage for each achievement in a game — how rare each achievement is across all players.",
       inputSchema: {
+        detail: z.enum(["compact", "detailed"]).default("compact").describe("Compact metadata or full details."),
         app_id: z.number().int().describe("Steam App ID of the game."),
       },
     },
-    async ({ app_id }) => {
+    async ({ app_id, detail }) => {
+      const encode = (value: unknown) => encodeOutput(value, detail);
       const data =
         await steamApiRequest<GetGlobalAchievementPercentagesResponse>(
           ENDPOINTS.GET_GLOBAL_ACHIEVEMENT_PERCENTAGES,
@@ -117,7 +122,7 @@ export function registerAchievementTools(server: McpServer): void {
       };
 
       return {
-        content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }],
+        content: [{ type: "text" as const, text: encode(result) }],
       };
     }
   );
@@ -130,10 +135,12 @@ export function registerAchievementTools(server: McpServer): void {
       description:
         "Get the full list of stats and achievements for a game, including display names, descriptions, and icons.",
       inputSchema: {
+        detail: z.enum(["compact", "detailed"]).default("compact").describe("Compact metadata or full details."),
         app_id: z.number().int().describe("Steam App ID of the game."),
       },
     },
-    async ({ app_id }) => {
+    async ({ app_id, detail }) => {
+      const encode = (value: unknown) => encodeOutput(value, detail);
       const data = await steamApiRequest<GetGameSchemaResponse>(
         ENDPOINTS.GET_SCHEMA_FOR_GAME,
         { appid: app_id, l: "english" }
@@ -164,7 +171,7 @@ export function registerAchievementTools(server: McpServer): void {
       };
 
       return {
-        content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }],
+        content: [{ type: "text" as const, text: encode(result) }],
       };
     }
   );
@@ -177,6 +184,7 @@ export function registerAchievementTools(server: McpServer): void {
       description:
         "Get a player's individual game stats (kills, deaths, wins, etc.). Stats vary per game.",
       inputSchema: {
+        detail: z.enum(["compact", "detailed"]).default("compact").describe("Compact metadata or full details."),
         app_id: z.number().int().describe("Steam App ID of the game."),
         steam_id: z
           .string()
@@ -184,7 +192,8 @@ export function registerAchievementTools(server: McpServer): void {
           .describe("64-bit Steam ID. Falls back to STEAM_ID env var."),
       },
     },
-    async ({ app_id, steam_id }) => {
+    async ({ app_id, steam_id, detail }) => {
+      const encode = (value: unknown) => encodeOutput(value, detail);
       const id = resolveSteamId(steam_id);
 
       let data: GetUserStatsForGameResponse;
@@ -198,7 +207,7 @@ export function registerAchievementTools(server: McpServer): void {
           content: [
             {
               type: "text" as const,
-              text: JSON.stringify({
+              text: encode({
                 error: `Could not fetch stats for app ${app_id}. The game may not track stats, or the profile may be private.`,
                 details: err instanceof Error ? err.message : String(err),
               }),
@@ -220,7 +229,7 @@ export function registerAchievementTools(server: McpServer): void {
       };
 
       return {
-        content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }],
+        content: [{ type: "text" as const, text: encode(result) }],
       };
     }
   );

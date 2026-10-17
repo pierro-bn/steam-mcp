@@ -1,3 +1,4 @@
+import { encodeOutput } from "../output.js";
 /**
  * Game info tools: get_game_details, get_game_news, get_player_count
  */
@@ -23,6 +24,7 @@ export function registerGameInfoTools(server: McpServer): void {
       description:
         "Get detailed info about a Steam game: price, description, genres, Metacritic score, platforms, release date, and more.",
       inputSchema: {
+        detail: z.enum(["compact", "detailed"]).default("compact").describe("Compact metadata or full details."),
         app_id: z.number().int().describe("Steam App ID of the game."),
         country_code: z
           .string()
@@ -32,7 +34,8 @@ export function registerGameInfoTools(server: McpServer): void {
           .describe("Two-letter country code for pricing (e.g., 'US', 'BR'). Default: US."),
       },
     },
-    async ({ app_id, country_code }) => {
+    async ({ app_id, country_code, detail }) => {
+      const encode = (value: unknown) => encodeOutput(value, detail);
       const cc = country_code ?? "US";
 
       const data = await storeApiRequest<Record<string, GameDetails>>(
@@ -46,7 +49,7 @@ export function registerGameInfoTools(server: McpServer): void {
           content: [
             {
               type: "text" as const,
-              text: JSON.stringify({ error: `No data found for App ID ${app_id}` }),
+              text: encode({ error: `No data found for App ID ${app_id}` }),
             },
           ],
         };
@@ -81,7 +84,7 @@ export function registerGameInfoTools(server: McpServer): void {
       };
 
       return {
-        content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }],
+        content: [{ type: "text" as const, text: encode(result) }],
       };
     }
   );
@@ -93,6 +96,7 @@ export function registerGameInfoTools(server: McpServer): void {
       title: "Get Game News",
       description: "Get recent news articles for a Steam game.",
       inputSchema: {
+        detail: z.enum(["compact", "detailed"]).default("compact").describe("Compact metadata or full details."),
         app_id: z.number().int().describe("Steam App ID of the game."),
         count: z
           .number()
@@ -110,7 +114,8 @@ export function registerGameInfoTools(server: McpServer): void {
           .describe("Max character length for each news body. Default: 500."),
       },
     },
-    async ({ app_id, count, max_length }) => {
+    async ({ app_id, count, max_length, detail }) => {
+      const encode = (value: unknown) => encodeOutput(value, detail);
       const newsCount = count ?? 5;
       const maxLen = max_length ?? 500;
 
@@ -132,7 +137,7 @@ export function registerGameInfoTools(server: McpServer): void {
         content: [
           {
             type: "text" as const,
-            text: JSON.stringify({ app_id, articles }, null, 2),
+            text: encode({ app_id, articles }),
           },
         ],
       };
@@ -147,10 +152,12 @@ export function registerGameInfoTools(server: McpServer): void {
       description:
         "Get the number of players currently online for a specific Steam game.",
       inputSchema: {
+        detail: z.enum(["compact", "detailed"]).default("compact").describe("Compact metadata or full details."),
         app_id: z.number().int().describe("Steam App ID of the game."),
       },
     },
-    async ({ app_id }) => {
+    async ({ app_id, detail }) => {
+      const encode = (value: unknown) => encodeOutput(value, detail);
       const data = await steamApiRequest<GetPlayerCountResponse>(
         ENDPOINTS.GET_CURRENT_PLAYERS,
         { appid: app_id }
@@ -160,14 +167,11 @@ export function registerGameInfoTools(server: McpServer): void {
         content: [
           {
             type: "text" as const,
-            text: JSON.stringify(
+            text: encode(
               {
                 app_id,
                 current_players: data.response.player_count,
-              },
-              null,
-              2
-            ),
+              }),
           },
         ],
       };
@@ -182,6 +186,7 @@ export function registerGameInfoTools(server: McpServer): void {
       description:
         "Get reviews for a Steam game with sentiment summary (score, positive/negative counts) and individual review text.",
       inputSchema: {
+        detail: z.enum(["compact", "detailed"]).default("compact").describe("Compact metadata or full details."),
         app_id: z.number().int().describe("Steam App ID of the game."),
         filter: z
           .enum(["recent", "updated", "all"])
@@ -198,7 +203,8 @@ export function registerGameInfoTools(server: McpServer): void {
           .describe("Number of reviews to return (1-100). Default: 10."),
       },
     },
-    async ({ app_id, filter, count }) => {
+    async ({ app_id, filter, count, detail }) => {
+      const encode = (value: unknown) => encodeOutput(value, detail);
       const reviewFilter = filter ?? "all";
       const reviewCount = count ?? 10;
 
@@ -225,7 +231,7 @@ export function registerGameInfoTools(server: McpServer): void {
           content: [
             {
               type: "text" as const,
-              text: JSON.stringify({ error: `No reviews found for App ID ${app_id}` }),
+              text: encode({ error: `No reviews found for App ID ${app_id}` }),
             },
           ],
         };
@@ -262,7 +268,7 @@ export function registerGameInfoTools(server: McpServer): void {
       };
 
       return {
-        content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }],
+        content: [{ type: "text" as const, text: encode(result) }],
       };
     }
   );

@@ -1,3 +1,4 @@
+import { encodeOutput } from "../output.js";
 /**
  * Discovery tools: search_apps
  */
@@ -16,6 +17,7 @@ export function registerDiscoveryTools(server: McpServer): void {
       description:
         "Search the Steam store by game name. Returns matching apps with App IDs, prices, and Metascores.",
       inputSchema: {
+        detail: z.enum(["compact", "detailed"]).default("compact").describe("Compact metadata or full details."),
         query: z.string().describe("Search term (game name or keyword)."),
         count: z
           .number()
@@ -27,7 +29,8 @@ export function registerDiscoveryTools(server: McpServer): void {
           .describe("Max results to return (1-50). Default: 10."),
       },
     },
-    async ({ query, count }) => {
+    async ({ query, count, detail }) => {
+      const encode = (value: unknown) => encodeOutput(value, detail);
       const maxResults = count ?? 10;
 
       const data = await storeApiRequest<StoreSearchResponse>("storesearch", {
@@ -56,7 +59,7 @@ export function registerDiscoveryTools(server: McpServer): void {
       };
 
       return {
-        content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }],
+        content: [{ type: "text" as const, text: encode(result) }],
       };
     }
   );
@@ -69,6 +72,7 @@ export function registerDiscoveryTools(server: McpServer): void {
       description:
         "Get Steam store featured categories: specials (sales), top sellers, new releases, and coming soon.",
       inputSchema: {
+        detail: z.enum(["compact", "detailed"]).default("compact").describe("Compact metadata or full details."),
         country_code: z
           .string()
           .length(2)
@@ -77,7 +81,8 @@ export function registerDiscoveryTools(server: McpServer): void {
           .describe("Two-letter country code for regional pricing (e.g., 'US', 'BR'). Default: US."),
       },
     },
-    async ({ country_code }) => {
+    async ({ country_code, detail }) => {
+      const encode = (value: unknown) => encodeOutput(value, detail);
       const cc = country_code ?? "US";
 
       const data = await storeApiRequest<GetFeaturedCategoriesResponse>(
@@ -107,7 +112,7 @@ export function registerDiscoveryTools(server: McpServer): void {
       };
 
       return {
-        content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }],
+        content: [{ type: "text" as const, text: encode(result) }],
       };
     }
   );

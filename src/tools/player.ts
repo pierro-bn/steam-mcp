@@ -1,3 +1,4 @@
+import { encodeOutput } from "../output.js";
 /**
  * Player-related tools: get_player_summary, get_steam_level, resolve_vanity_url
  */
@@ -34,6 +35,7 @@ export function registerPlayerTools(server: McpServer): void {
       description:
         "Get a Steam player's profile info: display name, avatar, online status, currently playing game, account creation date, and more.",
       inputSchema: {
+        detail: z.enum(["compact", "detailed"]).default("compact").describe("Compact metadata or full details."),
         steam_id: z
           .string()
           .optional()
@@ -42,7 +44,8 @@ export function registerPlayerTools(server: McpServer): void {
           ),
       },
     },
-    async ({ steam_id }) => {
+    async ({ steam_id, detail }) => {
+      const encode = (value: unknown) => encodeOutput(value, detail);
       const id = resolveSteamId(steam_id);
 
       const data = await steamApiRequest<GetPlayerSummariesResponse>(
@@ -56,7 +59,7 @@ export function registerPlayerTools(server: McpServer): void {
           content: [
             {
               type: "text" as const,
-              text: JSON.stringify({ error: `No player found for Steam ID: ${id}` }),
+              text: encode({ error: `No player found for Steam ID: ${id}` }),
             },
           ],
         };
@@ -81,7 +84,7 @@ export function registerPlayerTools(server: McpServer): void {
       };
 
       return {
-        content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }],
+        content: [{ type: "text" as const, text: encode(result) }],
       };
     }
   );
@@ -93,6 +96,7 @@ export function registerPlayerTools(server: McpServer): void {
       title: "Get Steam Level",
       description: "Get a player's Steam account level.",
       inputSchema: {
+        detail: z.enum(["compact", "detailed"]).default("compact").describe("Compact metadata or full details."),
         steam_id: z
           .string()
           .optional()
@@ -101,7 +105,8 @@ export function registerPlayerTools(server: McpServer): void {
           ),
       },
     },
-    async ({ steam_id }) => {
+    async ({ steam_id, detail }) => {
+      const encode = (value: unknown) => encodeOutput(value, detail);
       const id = resolveSteamId(steam_id);
 
       const data = await steamApiRequest<GetSteamLevelResponse>(
@@ -113,11 +118,8 @@ export function registerPlayerTools(server: McpServer): void {
         content: [
           {
             type: "text" as const,
-            text: JSON.stringify(
-              { steam_id: id, level: data.response.player_level },
-              null,
-              2
-            ),
+            text: encode(
+              { steam_id: id, level: data.response.player_level }),
           },
         ],
       };
@@ -132,6 +134,7 @@ export function registerPlayerTools(server: McpServer): void {
       description:
         "Convert a Steam custom URL (vanity name) to a 64-bit Steam ID.",
       inputSchema: {
+        detail: z.enum(["compact", "detailed"]).default("compact").describe("Compact metadata or full details."),
         vanity_url: z
           .string()
           .describe(
@@ -139,7 +142,8 @@ export function registerPlayerTools(server: McpServer): void {
           ),
       },
     },
-    async ({ vanity_url }) => {
+    async ({ vanity_url, detail }) => {
+      const encode = (value: unknown) => encodeOutput(value, detail);
       const data = await steamApiRequest<ResolveVanityURLResponse>(
         ENDPOINTS.RESOLVE_VANITY_URL,
         { vanityurl: vanity_url }
@@ -150,7 +154,7 @@ export function registerPlayerTools(server: McpServer): void {
           content: [
             {
               type: "text" as const,
-              text: JSON.stringify({
+              text: encode({
                 error: `Could not resolve vanity URL '${vanity_url}': ${data.response.message ?? "not found"}`,
               }),
             },
@@ -162,11 +166,8 @@ export function registerPlayerTools(server: McpServer): void {
         content: [
           {
             type: "text" as const,
-            text: JSON.stringify(
-              { vanity_url, steam_id: data.response.steamid },
-              null,
-              2
-            ),
+            text: encode(
+              { vanity_url, steam_id: data.response.steamid }),
           },
         ],
       };
@@ -181,6 +182,7 @@ export function registerPlayerTools(server: McpServer): void {
       description:
         "Check a player's ban status — VAC bans, game bans, community ban, trade ban.",
       inputSchema: {
+        detail: z.enum(["compact", "detailed"]).default("compact").describe("Compact metadata or full details."),
         steam_id: z
           .string()
           .optional()
@@ -189,7 +191,8 @@ export function registerPlayerTools(server: McpServer): void {
           ),
       },
     },
-    async ({ steam_id }) => {
+    async ({ steam_id, detail }) => {
+      const encode = (value: unknown) => encodeOutput(value, detail);
       const id = resolveSteamId(steam_id);
 
       const data = await steamApiRequest<GetPlayerBansResponse>(
@@ -203,7 +206,7 @@ export function registerPlayerTools(server: McpServer): void {
           content: [
             {
               type: "text" as const,
-              text: JSON.stringify({ error: `No ban data found for Steam ID: ${id}` }),
+              text: encode({ error: `No ban data found for Steam ID: ${id}` }),
             },
           ],
         };
@@ -220,7 +223,7 @@ export function registerPlayerTools(server: McpServer): void {
       };
 
       return {
-        content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }],
+        content: [{ type: "text" as const, text: encode(result) }],
       };
     }
   );
@@ -233,6 +236,7 @@ export function registerPlayerTools(server: McpServer): void {
       description:
         "Get a player's badge collection with XP breakdown, player level, and XP needed for next level.",
       inputSchema: {
+        detail: z.enum(["compact", "detailed"]).default("compact").describe("Compact metadata or full details."),
         steam_id: z
           .string()
           .optional()
@@ -241,7 +245,8 @@ export function registerPlayerTools(server: McpServer): void {
           ),
       },
     },
-    async ({ steam_id }) => {
+    async ({ steam_id, detail }) => {
+      const encode = (value: unknown) => encodeOutput(value, detail);
       const id = resolveSteamId(steam_id);
 
       const data = await steamApiRequest<GetBadgesResponse>(
@@ -269,7 +274,7 @@ export function registerPlayerTools(server: McpServer): void {
       };
 
       return {
-        content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }],
+        content: [{ type: "text" as const, text: encode(result) }],
       };
     }
   );

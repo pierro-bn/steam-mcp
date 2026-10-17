@@ -1,3 +1,5 @@
+import { encodeOutput } from "../output.js";
+import { matchOwnership } from "../ownership.js";
 /**
  * Library tools: get_owned_games, get_recently_played_games
  */
@@ -21,6 +23,19 @@ function formatPlaytime(minutes: number): string {
 }
 
 export function registerLibraryTools(server: McpServer): void {
+  server.registerTool('check_owned_games', {
+    description: 'Check 1–100 candidate app IDs against the accessible library. Unknown means incomplete/private data; avoids returning the library.',
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    inputSchema: {
+      app_ids: z.array(z.number().int().positive().max(Number.MAX_SAFE_INTEGER)).min(1).max(100),
+      steam_id: z.string().optional(),
+    },
+  }, async ({ app_ids, steam_id }) => {
+    const data = await steamApiRequest<GetOwnedGamesResponse>(ENDPOINTS.GET_OWNED_GAMES, {
+      steamid: resolveSteamId(steam_id), include_appinfo: false, include_played_free_games: true,
+    });
+    return { content: [{ type: 'text', text: JSON.stringify(matchOwnership(app_ids, data.response)) }] };
+  });
   server.registerTool(
     "get_owned_games",
     {
@@ -29,6 +44,7 @@ export function registerLibraryTools(server: McpServer): void {
       description:
         "Get a player's full Steam game library with playtime stats. Can sort by playtime or recently played.",
       inputSchema: {
+        detail: z.enum(["compact", "detailed"]).default("compact").describe("Compact metadata or full details."),
         steam_id: z
           .string()
           .optional()
@@ -48,7 +64,8 @@ export function registerLibraryTools(server: McpServer): void {
           .describe("Max games to return (1-500). Default: 50."),
       },
     },
-    async ({ steam_id, sort_by, limit }) => {
+    async ({ steam_id, sort_by, limit, detail }) => {
+      const encode = (value: unknown) => encodeOutput(value, detail);
       const id = resolveSteamId(steam_id);
       const maxResults = limit ?? 50;
       const sortOrder = sort_by ?? "playtime";
@@ -92,7 +109,7 @@ export function registerLibraryTools(server: McpServer): void {
       };
 
       return {
-        content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }],
+        content: [{ type: "text" as const, text: encode(result) }],
       };
     }
   );
@@ -105,13 +122,15 @@ export function registerLibraryTools(server: McpServer): void {
       description:
         "Get games a player has played in the last two weeks, with playtime breakdown.",
       inputSchema: {
+        detail: z.enum(["compact", "detailed"]).default("compact").describe("Compact metadata or full details."),
         steam_id: z
           .string()
           .optional()
           .describe("64-bit Steam ID. Falls back to STEAM_ID env var."),
       },
     },
-    async ({ steam_id }) => {
+    async ({ steam_id, detail }) => {
+      const encode = (value: unknown) => encodeOutput(value, detail);
       const id = resolveSteamId(steam_id);
 
       const data = await steamApiRequest<GetRecentlyPlayedGamesResponse>(
@@ -133,7 +152,7 @@ export function registerLibraryTools(server: McpServer): void {
       };
 
       return {
-        content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }],
+        content: [{ type: "text" as const, text: encode(result) }],
       };
     }
   );
@@ -146,13 +165,15 @@ export function registerLibraryTools(server: McpServer): void {
       description:
         "Get a player's Steam wishlist. Depends on the user's privacy settings.",
       inputSchema: {
+        detail: z.enum(["compact", "detailed"]).default("compact").describe("Compact metadata or full details."),
         steam_id: z
           .string()
           .optional()
           .describe("64-bit Steam ID. Falls back to STEAM_ID env var."),
       },
     },
-    async ({ steam_id }) => {
+    async ({ steam_id, detail }) => {
+      const encode = (value: unknown) => encodeOutput(value, detail);
       const id = resolveSteamId(steam_id);
 
       let data: GetWishlistResponse;
@@ -166,7 +187,7 @@ export function registerLibraryTools(server: McpServer): void {
           content: [
             {
               type: "text" as const,
-              text: JSON.stringify({
+              text: encode({
                 error: "Could not fetch wishlist. The profile may be private.",
                 details: err instanceof Error ? err.message : String(err),
               }),
@@ -188,7 +209,7 @@ export function registerLibraryTools(server: McpServer): void {
       };
 
       return {
-        content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }],
+        content: [{ type: "text" as const, text: encode(result) }],
       };
     }
   );

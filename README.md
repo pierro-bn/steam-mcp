@@ -32,6 +32,16 @@ Configurez le client MCP pour lancer `node` avec le chemin absolu de `dist/index
 
 Exemple : « Consulte mes jeux les plus joués et propose des jeux à découvrir. »
 
+## Réponses compactes et économie de tokens
+
+Les outils de lecture existants acceptent désormais `detail: "compact"` (par défaut) ou `detail: "detailed"`. Le mode compact omet les descriptions et métadonnées de présentation secondaires ; il conserve notamment les identifiants, genres, catégories, prix et compteurs. Le JSON n'est plus indenté dans les deux modes.
+
+`check_owned_games` prend `app_ids` (1 à 100 IDs, doublons éliminés) et éventuellement `steam_id`. Il compare les candidats à la bibliothèque reçue de Steam avant toute limite d'affichage de 500 jeux. Chaque résultat indique `owned`, `not_owned` ou `unknown`. `complete` signale si le nombre de jeux reçu correspond au total annoncé ; sans couverture complète, les candidats non trouvés restent inconnus. Les états concernent la bibliothèque accessible via l'API Steam.
+
+Exemple : `{"app_ids":[420,570]}`. Utilisez cet outil pour exclure des recommandations déjà possédées sans transmettre toute la bibliothèque.
+
+Les gains dépendent de la taille des résultats et du client MCP ; ce mode ne garantit pas un pourcentage de réduction des tokens.
+
 ## Développement
 
 ```sh
