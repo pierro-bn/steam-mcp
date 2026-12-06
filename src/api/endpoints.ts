@@ -51,6 +51,11 @@ export const ENDPOINTS = {
     method: "GetNewsForApp",
     version: 2,
   },
+  GET_APP_REVIEWS: {
+    interface: "IUserReviewsService",
+    method: "GetAppReviews",
+    version: 1,
+  },
   GET_CURRENT_PLAYERS: {
     interface: "ISteamUserStats",
     method: "GetNumberOfCurrentPlayers",

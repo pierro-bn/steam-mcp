@@ -76,6 +76,16 @@ export async function steamApiRequest<T>(
   return request<T>(url, "Steam API");
 }
 
+/** Request public Steam Web API data without sending the configured key. */
+export async function publicSteamApiRequest<T>(
+  endpoint: SteamEndpoint,
+  params: QueryParams = {}
+): Promise<T> {
+  const url = new URL(buildEndpointUrl(endpoint));
+  addParams(url, params);
+  return request<T>(url, "Steam API");
+}
+
 /** Request public Steam Store data. */
 export async function storeApiRequest<T>(
   path: string,

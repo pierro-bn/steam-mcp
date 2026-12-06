@@ -197,10 +197,10 @@ export interface GetPlayerCountResponse {
 
 export interface ReviewAuthor {
   steamid: string;
-  num_games_owned: number;
   num_reviews: number;
   playtime_forever: number;
   playtime_last_two_weeks: number;
+  playtime_at_review?: number;
   last_played: number;
 }
 
@@ -213,24 +213,24 @@ export interface Review {
   voted_up: boolean;
   votes_up: number;
   votes_funny: number;
-  weighted_vote_score: string;
+  weighted_vote_score: number;
   steam_purchase: boolean;
   received_for_free: boolean;
   written_during_early_access: boolean;
-  playtime_at_review?: number;
 }
 
 export interface GetGameReviewsResponse {
-  success: number;
-  query_summary: {
-    num_reviews: number;
-    review_score: number;
-    review_score_desc: string;
-    total_positive: number;
-    total_negative: number;
-    total_reviews: number;
+  response: {
+    query_summary?: {
+      num_reviews: number;
+      review_score: number;
+      review_score_desc: string;
+      total_positive: number;
+      total_negative: number;
+      total_reviews: number;
+    };
+    reviews?: Review[];
   };
-  reviews: Review[];
 }
 
 // --- Achievements ---

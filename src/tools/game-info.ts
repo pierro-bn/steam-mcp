@@ -1,12 +1,11 @@
 import { encodeOutput } from "../output.js";
 /**
- * Game info tools: get_game_details, get_game_news, get_player_count
+ * Game info tools: details, news, player count, and reviews.
  */
 
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { steamApiRequest, storeApiRequest } from "../api/client.js";
-import { SteamApiError } from "../api/client.js";
+import { publicSteamApiRequest, steamApiRequest, storeApiRequest } from "../api/client.js";
 import { ENDPOINTS } from "../api/endpoints.js";
 import type {
   GameDetails,
@@ -14,6 +13,8 @@ import type {
   GetPlayerCountResponse,
   GetGameReviewsResponse,
 } from "../types.js";
+
+const REVIEW_FILTERS = { all: 0, recent: 1, updated: 2 } as const;
 
 export function registerGameInfoTools(server: McpServer): void {
   server.registerTool(
@@ -205,28 +206,20 @@ export function registerGameInfoTools(server: McpServer): void {
     },
     async ({ app_id, filter, count, detail }) => {
       const encode = (value: unknown) => encodeOutput(value, detail);
-      const reviewFilter = filter ?? "all";
-      const reviewCount = count ?? 10;
-
-      const url = new URL(
-        `https://store.steampowered.com/appreviews/${app_id}`
+      const { response } = await publicSteamApiRequest<GetGameReviewsResponse>(
+        ENDPOINTS.GET_APP_REVIEWS,
+        {
+          input_json: JSON.stringify({
+            appid: app_id,
+            filter: REVIEW_FILTERS[filter ?? "all"],
+            num_per_page: count ?? 10,
+            languages: ["english"],
+          }),
+        }
       );
-      url.searchParams.set("json", "1");
-      url.searchParams.set("filter", reviewFilter);
-      url.searchParams.set("num_per_page", String(reviewCount));
-      url.searchParams.set("language", "english");
 
-      const response = await fetch(url.toString());
-      if (!response.ok) {
-        throw new SteamApiError(
-          `Steam Store API ${response.status}: ${response.statusText}`,
-          response.status
-        );
-      }
-
-      const data = (await response.json()) as GetGameReviewsResponse;
-
-      if (!data.success) {
+      const summary = response.query_summary;
+      if (!summary) {
         return {
           content: [
             {
@@ -237,7 +230,6 @@ export function registerGameInfoTools(server: McpServer): void {
         };
       }
 
-      const summary = data.query_summary;
       const totalReviews = summary.total_positive + summary.total_negative;
       const positivePercent =
         totalReviews > 0
@@ -253,13 +245,13 @@ export function registerGameInfoTools(server: McpServer): void {
           total_reviews: totalReviews,
           positive_percent: positivePercent,
         },
-        reviews: data.reviews.map((r) => ({
+        reviews: (response.reviews ?? []).map((r) => ({
           recommended: r.voted_up,
           text: r.review,
           votes_up: r.votes_up,
           votes_funny: r.votes_funny,
-          playtime_at_review_hours: r.playtime_at_review
-            ? Math.round(r.playtime_at_review / 60)
+          playtime_at_review_hours: r.author.playtime_at_review !== undefined
+            ? Math.round(r.author.playtime_at_review / 60)
             : null,
           author_playtime_hours: Math.round(r.author.playtime_forever / 60),
           created: new Date(r.timestamp_created * 1000).toISOString(),
