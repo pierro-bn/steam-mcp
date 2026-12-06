@@ -3,16 +3,27 @@ import { test } from 'node:test';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { CallToolResultSchema } from '@modelcontextprotocol/sdk/types.js';
 import { registerGameInfoTools } from '../dist/tools/game-info.js';
 
+interface ReviewsQuery {
+  appid: number;
+  languages: string[];
+  filter: number;
+  num_per_page: number;
+}
+
 test('get_game_reviews calls the public reviews API and maps its response', async (t) => {
-  const requests = [];
-  t.mock.method(globalThis, 'fetch', async (url) => {
+  const requests: ReviewsQuery[] = [];
+  t.mock.method(globalThis, 'fetch', async (url: Parameters<typeof fetch>[0]) => {
+    assert.ok(typeof url === 'string');
     const request = new URL(url);
     assert.equal(request.origin, 'https://api.steampowered.com');
     assert.equal(request.pathname, '/IUserReviewsService/GetAppReviews/v1/');
     assert.deepEqual([...request.searchParams.keys()], ['input_json']);
-    const query = JSON.parse(request.searchParams.get('input_json'));
+    const input = request.searchParams.get('input_json');
+    assert.ok(input);
+    const query: ReviewsQuery = JSON.parse(input);
     assert.deepEqual(query.languages, ['english']);
     requests.push(query);
 
@@ -40,10 +51,17 @@ test('get_game_reviews calls the public reviews API and maps its response', asyn
   await server.connect(serverTransport);
   await client.connect(clientTransport);
   try {
-    async function getReviews(args) {
-      const result = await client.callTool({ name: 'get_game_reviews', arguments: args });
-      assert.notEqual(result.isError, true, result.content[0].text);
-      return JSON.parse(result.content[0].text);
+    async function getReviews(args: {
+      app_id: number;
+      filter?: 'recent' | 'updated' | 'all';
+      count?: number;
+    }): Promise<unknown> {
+      const result = await client.callTool({ name: 'get_game_reviews', arguments: args }, CallToolResultSchema);
+      assert.ok(Array.isArray(result.content));
+      const [content] = result.content;
+      assert.ok(content?.type === 'text' && typeof content.text === 'string');
+      assert.notEqual(result.isError, true, content.text);
+      return JSON.parse(content.text);
     }
 
     const result = await getReviews({ app_id: 620 });

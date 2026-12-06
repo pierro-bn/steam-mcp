@@ -32,12 +32,18 @@ test('MCP exposes detail and validates membership input without networking', asy
   const server = new McpServer({ name: 'test', version: '1' });
   registerLibraryTools(server);
   const client = new Client({ name: 'test', version: '1' });
-  const [a,b] = InMemoryTransport.createLinkedPair();
-  await server.connect(a); await client.connect(b);
+  const [serverTransport, clientTransport] = InMemoryTransport.createLinkedPair();
+  await server.connect(serverTransport);
+  await client.connect(clientTransport);
   try {
     const { tools } = await client.listTools();
-    assert.equal(tools.find(t => t.name === 'get_owned_games').inputSchema.properties.detail.default, 'compact');
+    const detail = tools.find(tool => tool.name === 'get_owned_games')?.inputSchema.properties?.detail;
+    assert.ok(detail && 'default' in detail);
+    assert.equal(detail.default, 'compact');
     assert.equal((await client.callTool({ name: 'check_owned_games', arguments: { app_ids: [] } })).isError, true);
     assert.equal((await client.callTool({ name: 'get_owned_games', arguments: { detail: 'invalid' } })).isError, true);
-  } finally { await client.close(); await server.close(); }
+  } finally {
+    await client.close();
+    await server.close();
+  }
 });

@@ -13,7 +13,7 @@ test('stdio works from an unrelated directory without account credentials', { ti
     env: { STEAM_API_KEY: '', STEAM_ID: '' },
     stderr: 'pipe',
   });
-  transport.stderr?.resume();
+  transport.stderr?.on('data', () => {});
   const client = new Client({ name: 'compatibility-test', version: '1.0.0' });
   try {
     await client.connect(transport);
@@ -23,5 +23,7 @@ test('stdio works from an unrelated directory without account credentials', { ti
     assert.ok(tools.every(tool => tool.annotations?.readOnlyHint === true));
     const result = await client.callTool({ name: 'get_owned_games', arguments: {} });
     assert.equal(result.isError, true);
-  } finally { await client.close(); }
+  } finally {
+    await client.close();
+  }
 });

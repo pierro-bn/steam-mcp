@@ -5,6 +5,7 @@
 venv/
 node_modules/
 dist/
+dist-tests/
 build/
 __pycache__/
 *.py[cod]

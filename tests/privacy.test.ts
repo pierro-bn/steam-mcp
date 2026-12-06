@@ -20,6 +20,7 @@ test('HTTP errors do not expose server-provided status text', async () => {
   globalThis.fetch = async () => new Response('', { status: 403, statusText: 'private-fixture' });
   try {
     await assert.rejects(storeApiRequest('api/test'), error => {
+      assert.ok(error instanceof SteamApiError);
       assert.equal(error.statusCode, 403);
       assert.ok(!String(error).includes('private-fixture'));
       return true;
